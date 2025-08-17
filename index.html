@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>plaite — Workspace Demo (Screens 1–4 + Chat + Home)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Space Grotesk (includes 300/400/500/600 so the logo can be 500) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#0e1016; --panel:#151923; --ink:#e9edf3; --muted:#a9b1bf; --accent:#5b8cff; --line:#262b36; --danger:#ff5a67; --ok:#2ecc71;
+      --space:18px; --space-lg:22px; --space-xl:28px; --space-xxl:36px;
+      --radius:16px; --max:1240px;
+    }
+    *{box-sizing:border-box; min-width:0}
+    html,body{height:100%; overflow-x:hidden} /* kill sideways scroll globally */
+    body{
+      margin:0; background:var(--bg); color:var(--ink);
+      font-family:"Space Grotesk", system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      font-size:16px; line-height:1.5; letter-spacing:.1px;
+      -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+      -webkit-text-size-adjust:100%;
+    }
+    a{color:inherit}
+    svg,img{max-width:100%; height:auto; display:block}
+
+    /* Header (short) */
+    header{padding:12px 0; border-bottom:1px solid var(--line)}
+    .wrap{max-width:var(--max); margin:0 auto; padding:0 var(--space)} /* horizontal padding */
+    header h1{margin:0; font-size:22px; letter-spacing:.2px; font-weight:700}
+    header p{margin:2px 0 0; color:var(--muted); font-size:13px}
+
+    main{padding:var(--space)}
+    .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;}
+    .muted{color:var(--muted)}
+
+    /* Cards */
+    .card{
+      background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+      padding:calc(var(--space-xl) + 2px);
+      box-shadow:0 10px 28px rgba(0,0,0,.18);
+    }
+    .card.subtle{
+      padding:14px 16px; background:#121725; border-color:#202633; box-shadow:none; border-radius:12px;
+    }
+
+    h2{margin:0 0 var(--space-lg) 0; font-size:18px; letter-spacing:.2px; font-weight:600}
+    h3{margin:0 0 10px 0; font-size:16px; letter-spacing:.2px; font-weight:600}
+
+    /* Buttons & inputs */
+    .btn{
+      display:inline-flex; align-items:center; justify-content:center; gap:8px;
+      min-height:40px; padding:10px 14px; border-radius:12px; border:1px solid var(--line);
+      background:#12172a; color:var(--ink); cursor:pointer; text-decoration:none; white-space:nowrap; line-height:1;
+      font-family:inherit; font-weight:600; letter-spacing:.2px; transition:transform .04s ease, border-color .15s ease, background .15s ease;
+    }
+    .btn:hover{border-color:#2f3650}
+    .btn:active{transform:translateY(1px)}
+    .btn.primary{background:var(--accent); border-color:transparent; color:white}
+    .btn.ghost{background:transparent}
+    .btn.danger{background:#2a1417; border-color:#4b1a21; color:#ff9aa5}
+    .btn[disabled]{opacity:.5; cursor:not-allowed}
+
+    input,select,textarea{
+      width:100%; padding:12px 14px; border-radius:12px; border:1px solid var(--line);
+      background:#0f1425; color:var(--ink); outline:none; transition:border-color .15s ease, box-shadow .15s ease;
+      font-family:inherit; font-size:15px; letter-spacing:.2px;
+    }
+    input:focus,select:focus,textarea:focus{
+      border-color:rgba(91,140,255,.6);
+      box-shadow:0 0 0 3px rgba(91,140,255,.18);
+    }
+    label{display:block; font-weight:600; margin-bottom:8px; font-size:13px; letter-spacing:.3px}
+    .help{color:var(--muted); font-size:12px; margin-top:6px; letter-spacing:.2px}
+    .spacer{height:12px}
+
+    /* Grids */
+    .grid-2{display:grid; gap:var(--space-xl); grid-template-columns:1fr 1fr}
+    .grid-3{display:grid; gap:var(--space); grid-template-columns:2fr 1fr 1fr}
+    .grid-side{display:grid; gap:var(--space); grid-template-columns: 1.1fr .9fr}
+    @media (max-width: 980px){ .grid-2,.grid-3,.grid-side{grid-template-columns:1fr} }
+
+    [data-screen]{display:none}
+    [data-screen].active{display:block}
+
+    .topbar{display:flex; align-items:center; gap:12px; justify-content:space-between; flex-wrap:wrap}
+    .topbar .group{display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-width:0}
+
+    /* Breadcrumb */
+    .crumbs{display:flex; align-items:center; gap:8px; color:var(--muted); font-size:13px; margin:0 0 var(--space) 0;}
+    .crumbs .sep{opacity:.5}
+    .crumbs .current{color:var(--ink); font-weight:600}
+
+    /* History list */
+    .history-list{list-style:none; padding:0; margin:0; max-height:110px; overflow-y:auto; padding-right:4px; font-size:13px;}
+    .history-item{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid var(--line);}
+    .history-item:last-child{border-bottom:none}
+    .file-meta{display:flex; flex-direction:column; gap:2px}
+    .badge{display:inline-flex; align-items:center; padding:2px 8px; border-radius:999px; font-size:12px; background:#0e1220; border:1px solid var(--line)}
+    .badge.active{background:#15301d; border-color:#1f6f3b; color:#a7e8bf}
+
+    /* Chips */
+    .chips{display:flex; gap:10px; align-items:center; flex-wrap:wrap; min-height:28px}
+    .chip{display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; background:#101421; border:1px solid var(--line); color:#e7e9ee; font-size:13px;}
+    .chip .x{cursor:pointer; color:#a6adbb}
+
+    /* Toast */
+    .toast{position:fixed; left:50%; transform:translateX(-50%); bottom:24px; background:#101421; border:1px solid var(--line); color:var(--ink);
+      padding:10px 14px; border-radius:12px; box-shadow:0 8px 28px rgba(0,0,0,.35); opacity:0; pointer-events:none; transition:opacity .2s ease; z-index:50; font-size:13px; letter-spacing:.2px;}
+    .toast.show{opacity:1}
+
+    /* Chat */
+    .chat{display:grid; grid-template-rows:auto auto 1fr auto; gap:16px; min-height:480px;}
+    .chat__toolbar{display:flex; align-items:center; gap:12px;}
+    .chat__title{margin:0; font-size:18px; letter-spacing:.2px; font-weight:600}
+    .chat__tools{margin-left:auto; display:flex; gap:10px; align-items:center}
+    .chat__stream{background:#0e1220; border:1px solid var(--line); border-radius:14px; padding:16px; overflow:auto; min-height:280px;}
+    .msg{max-width:78%; margin:10px 0; padding:10px 12px; border-radius:12px; border:1px solid var(--line); font-size:15px}
+    .msg.you{margin-left:auto; background:#101421} .msg.ai{background:#13182a}
+    .chat__input{display:flex; gap:10px}
+
+    /* Drawer */
+    .drawer[hidden]{display:none}
+    .drawer{position:fixed; inset:0; z-index:20; overflow:hidden} /* contain panel, no page scroll from it */
+    .drawer__overlay{position:absolute; inset:0; background:rgba(0,0,0,.45);}
+    .drawer__panel{
+      position:absolute; top:0; right:clamp(14px, 3vw, 22px);  /* inset from the right edge */
+      height:100%;
+      width:min(380px, calc(100vw - 2*clamp(14px, 3vw, 22px))); /* never overflow viewport */
+      background:var(--panel); border-left:1px solid var(--line);
+      box-shadow:-10px 0 30px rgba(0,0,0,.35); display:flex; flex-direction:column;
+      transform:translateX(120%); transition:transform .22s ease, right .22s ease;
+      border-radius:12px 0 0 12px;
+      overflow:hidden; /* hide any horizontal overflow inside */
+    }
+    .drawer.open .drawer__panel{transform:translateX(0)}
+    .drawer__header{display:flex; align-items:center; justify-content:space-between; padding:clamp(14px,3.2vw,20px); border-bottom:1px solid var(--line);}
+    .drawer__body{
+      padding:clamp(14px,3.2vw,20px); overflow-y:auto; overflow-x:hidden;
+      flex:1; display:grid; gap:14px;
+    }
+    /* prevent inputs/grids from forcing horizontal scroll inside the drawer */
+    .drawer__body *{min-width:0; max-width:100%}
+    .drawer__body .grid-2{display:grid; gap:var(--space); grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    @media (max-width:520px){
+      .drawer__body .grid-2{grid-template-columns:1fr}
+    }
+    .drawer__footer{padding:clamp(14px,3.2vw,20px); border-top:1px solid var(--line); display:flex; justify-content:flex-end; gap:10px;}
+    .icon-btn{background:transparent; border:0; color:var(--ink); cursor:pointer; padding:8px; border-radius:8px}
+    .icon-btn:hover{background:#1a1f2d}
+
+    /* Modal */
+    .modal[hidden]{display:none}
+    .modal{position:fixed; inset:0; z-index:60;}
+    .modal__overlay{position:absolute; inset:0; background:rgba(0,0,0,.5);}
+    .modal__panel{position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); width:520px; max-width:92vw; background:var(--panel);
+      border:1px solid var(--line); border-radius:16px; box-shadow:0 20px 60px rgba(0,0,0,.45);}
+    .modal__header{padding:16px 20px; border-bottom:1px solid var(--line);}
+    .modal__body{padding:18px 20px; color:var(--muted);}
+    .modal__footer{padding:14px 20px; border-top:1px solid var(--line); display:flex; justify-content:flex-end; gap:10px;}
+    .modal__title{margin:0; color:var(--ink); font-size:18px; font-weight:600}
+
+    /* Screen 4 spacing */
+    #screen-workspace .chat{margin-top:var(--space-xl);}
+
+    /* Custom file input */
+    .file-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+    #uploadLatest{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); border:0;}
+    .file-label.btn{cursor:pointer;}
+    .file-name{font-size:13px; color:var(--muted);}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap topbar">
+      <div style="display:flex; align-items:center; min-width:0;">
+        <h1 id="appTitle" class="sr-only">plaite</h1>
+        <p id="appSubtitle" class="sr-only">A shared workspace for hot sheets and workload summaries.</p>
+
+        <!-- PLAITE LOGO (Double ring + wordmark) — thinner stroke, wordmark at 500, slight tracking -->
+        <svg viewBox="0 0 320 80" width="220" height="46" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="plaiteLogo">
+          <title id="plaiteLogo">plaite — double ring lockup</title>
+          <g fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round">
+            <circle cx="36" cy="40" r="18"/>
+            <circle cx="36" cy="40" r="10"/>
+          </g>
+          <text x="76" y="40"
+                fill="#ffffff"
+                font-family="Space Grotesk, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
+                font-size="38" font-weight="500" letter-spacing="0.02em"
+                dominant-baseline="middle">
+            plaite
+          </text>
+        </svg>
+      </div>
+      <div class="group">
+        <div id="userBadge" class="muted">Not signed in</div>
+        <button id="btnHome" class="btn" style="display:none;">Home</button>
+        <button id="btnSignOut" class="btn danger" style="display:none;">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+
+      <!-- Screen 1 — Login / Sign Up -->
+      <section id="screen-auth" data-screen class="active">
+        <div class="grid-2">
+          <section class="card" aria-labelledby="authHead">
+            <h2 id="authHead">Sign in</h2>
+            <div class="spacer"></div>
+            <div class="grid-2">
+              <div>
+                <label for="email">Email</label>
+                <input id="email" type="email" placeholder="you@company.com" autocomplete="username" />
+              </div>
+              <div>
+                <label for="password">Password</label>
+                <input id="password" type="password" placeholder="••••••••" autocomplete="current-password" />
+              </div>
+            </div>
+            <div class="spacer"></div>
+            <div class="grid-3">
+              <button id="btnEmailSignIn" class="btn primary" type="button">Sign in</button>
+              <button id="btnEmailSignUp" class="btn" type="button">Create account</button>
+            </div>
+            <div class="help">For this wireframe, credentials are saved only in your browser (localStorage).</div>
+          </section>
+
+          <section class="card">
+            <h2>What happens next?</h2>
+            <p class="muted">After signing in, you’ll choose a team (a sample is preloaded) or create a new one, then land in the workspace.</p>
+          </section>
+        </div>
+      </section>
+
+      <!-- Screen 2 — Team Picker / Create -->
+      <section id="screen-teams" data-screen>
+        <div class="grid-side">
+          <section class="card" aria-labelledby="teamHead">
+            <h2 id="teamHead">Your teams</h2>
+            <div class="spacer"></div>
+            <div class="grid-2">
+              <div>
+                <label for="teamSelect">Select a team</label>
+                <select id="teamSelect"></select>
+              </div>
+              <div style="align-self:end; display:flex; gap:10px; flex-wrap:wrap;">
+                <button id="btnOpenTeam" class="btn" type="button">Open team</button>
+                <button id="btnRefreshTeams" class="btn" type="button">Refresh</button>
+                <button id="btnCreateTeam" class="btn primary" type="button">Create plaite</button>
+              </div>
+            </div>
+            <div class="spacer"></div>
+            <div id="teamMeta" class="muted">No team selected.</div>
+          </section>
+
+          <section class="card">
+            <h2>Tip</h2>
+            <p class="muted">Picking a team jumps straight to the workspace. “Create plaite” takes you to setup first.</p>
+          </section>
+        </div>
+      </section>
+
+      <!-- Screen 3 — Create plaite -->
+      <section id="screen-create" data-screen>
+        <form id="createForm" class="grid-2" novalidate>
+          <section class="card" aria-labelledby="initialDataHead">
+            <h2 id="initialDataHead">Initial data</h2>
+            <div class="field">
+              <label for="hotSheet" class="req">Upload first hot sheet</label>
+              <input id="hotSheet" name="hotSheet" type="file" accept=".pdf,.xlsx,.xls" required aria-describedby="hotSheetHelp">
+              <div id="hotSheetHelp" class="help">Upload the latest hot sheet (PDF/XLSX) to seed your plaite.</div>
+            </div>
+            <div class="field">
+              <label for="assistantName" class="req">plaite name</label>
+              <input id="assistantName" name="assistantName" type="text" minlength="2" maxlength="80" placeholder="e.g., Design Ops – North America" required>
+            </div>
+            <div class="field">
+              <label for="department" class="req">Department</label>
+              <select id="department" name="department" required>
+                <option value="" selected disabled>Select a department</option>
+                <option>Art</option>
+                <option>Copy</option>
+                <option>Editorial</option>
+                <option>Account</option>
+                <option>Project Management</option>
+                <option>Finance</option>
+              </select>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="teamMembersHead">
+            <h2 id="teamMembersHead">Team members</h2>
+            <table>
+              <thead><tr><th>Name</th><th>Title</th><th>PTO days</th></tr></thead>
+              <tbody id="teamBody">
+                <tr>
+                  <td><input class="tbl-input" name="memberName[]" type="text" placeholder="Full name" autocomplete="name"></td>
+                  <td><input class="tbl-input" name="memberTitle[]" type="text" placeholder="Role / title"></td>
+                  <td><input class="tbl-input" name="memberPto[]" type="number" min="0" step="1" placeholder="0"></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="spacer"></div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn" id="addMember">＋ Add member</button>
+              <button type="button" class="btn" id="clearMembers">Clear all</button>
+            </div>
+            <div class="spacer"></div>
+            <div class="topbar">
+              <button type="button" class="btn" id="backToTeams">Back</button>
+              <button class="btn primary" type="submit">Create plaite</button>
+            </div>
+          </section>
+        </form>
+      </section>
+
+      <!-- Screen 4 — Workspace (with plaite chat) -->
+      <section id="screen-workspace" data-screen>
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <span class="crumb">Home</span><span class="sep">›</span>
+          <span class="crumb">Workspace</span><span class="sep">›</span>
+          <span class="crumb current" id="crumbTeamName">—</span>
+        </nav>
+
+        <div class="grid-side">
+          <!-- Upload -->
+          <section class="card subtle" aria-labelledby="uploadHead">
+            <h2 id="uploadHead" style="margin-bottom:8px;">Upload latest</h2>
+            <div class="file-row" role="group" aria-label="Upload latest hot sheet">
+              <input id="uploadLatest" type="file" accept=".pdf,.xlsx,.xls" />
+              <label class="btn file-label" for="uploadLatest">Choose file</label>
+              <span class="file-name" id="uploadName">No file chosen</span>
+              <button id="btnUpload" type="button" class="btn">Upload</button>
+            </div>
+            <div class="help" style="margin-top:8px;">Recorded to this team’s history. Last upload: <span id="lastUploadValue">—</span></div>
+          </section>
+
+          <!-- History -->
+          <section class="card subtle" aria-labelledby="historyHead">
+            <h2 id="historyHead" style="margin-bottom:8px;">History</h2>
+            <ul class="history-list" id="historyList" aria-live="polite"></ul>
+          </section>
+        </div>
+
+        <section class="card chat" aria-labelledby="assistantHead">
+          <div class="chat__toolbar">
+            <h2 class="chat__title" id="assistantHead">plaite <span id="assistantTag" class="muted"></span></h2>
+            <div class="chat__tools">
+              <button id="openFilters" class="btn" type="button" aria-haspopup="dialog" aria-controls="filtersDrawer" aria-expanded="false">Filters</button>
+            </div>
+          </div>
+          <div class="chips" id="chips"><span class="muted">No filters applied.</span></div>
+          <div class="chat__stream" id="chatStream">
+            <div class="msg ai">Hi! Upload the latest hot sheet or ask for a daily breakdown to get started.</div>
+          </div>
+          <form class="chat__input" id="chatForm">
+            <textarea id="prompt" placeholder="Ask about workloads, timelines, or generate reports…"></textarea>
+            <button class="btn primary" type="submit">Send</button>
+          </form>
+        </section>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Filters Drawer -->
+  <div class="drawer" id="filtersDrawer" role="dialog" aria-modal="true" aria-labelledby="filtersTitle" hidden>
+    <div class="drawer__overlay" id="filtersOverlay"></div>
+    <aside class="drawer__panel" role="document" aria-describedby="filtersTitle">
+      <div class="drawer__header">
+        <h2 id="filtersTitle" style="margin:0; font-size:18px;">Filters</h2>
+        <button id="closeFilters" class="icon-btn" aria-label="Close filters">✕</button>
+      </div>
+      <div class="drawer__body">
+        <div class="field">
+          <label for="fProjects">Projects</label>
+          <select id="fProjects">
+            <option value="">All projects</option>
+            <option>Brand A</option>
+            <option>Brand B</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fMembers">Team members</label>
+          <select id="fMembers">
+            <option value="">All team members</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fHistory">History</label>
+          <select id="fHistory">
+            <option value="latest">Latest hot sheet</option>
+          </select>
+          <div class="help">Choose an older upload to set as active.</div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="fStart">Start date</label>
+            <input id="fStart" type="date" />
+          </div>
+          <div class="field">
+            <label for="fEnd">End date</label>
+            <input id="fEnd" type="date" />
+          </div>
+        </div>
+      </div>
+      <div class="drawer__footer">
+        <button class="btn ghost" id="clearAll" type="button">Clear all</button>
+        <button class="btn primary" id="applyFilters" type="button">Apply</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Confirm Delete Modal -->
+  <div class="modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+    <div class="modal__overlay" id="confirmOverlay"></div>
+    <div class="modal__panel" role="document">
+      <div class="modal__header">
+        <h3 id="confirmTitle" class="modal__title">Delete hot sheet?</h3>
+      </div>
+      <div class="modal__body">
+        <p id="confirmText">Are you sure you want to delete this item?</p>
+        <p class="muted" id="confirmNote">This will remove the entry from history. If a file is stored, it will also be deleted.</p>
+      </div>
+      <div class="modal__footer">
+        <button class="btn" id="btnCancelDelete" type="button">Cancel</button>
+        <button class="btn danger" id="btnConfirmDelete" type="button">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">Ready.</div>
+
+  <script>
+    const STORAGE_KEY = 'ta_demo_state_v5';
+    const $ = s => document.querySelector(s);
+    const toast = (m)=>{ const t=$('#toast'); t.textContent=m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1600); };
+    const fmt = ts => new Date(ts).toLocaleString([], {year:'numeric', month:'short', day:'2-digit', hour:'2-digit', minute:'2-digit'});
+    const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+    function loadApp(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }catch{ return {}; } }
+    function saveApp(app){ localStorage.setItem(STORAGE_KEY, JSON.stringify(app)); }
+
+    /* IndexedDB for file blobs */
+    const DB_NAME = 'ta_files_v1'; const DB_STORE = 'files';
+    function dbOpen(){ return new Promise((res,rej)=>{ const r = indexedDB.open(DB_NAME,1); r.onupgradeneeded=e=>e.target.result.createObjectStore(DB_STORE,{keyPath:'key'}); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+    async function dbPutFile(key,file){ const db=await dbOpen(); return new Promise((res,rej)=>{ const tx=db.transaction(DB_STORE,'readwrite'); tx.objectStore(DB_STORE).put({key,name:file.name,mime:file.type||'application/octet-stream',data:file}); tx.oncomplete=()=>res(true); tx.onerror=()=>rej(tx.error); }); }
+    async function dbGetRecord(key){ const db=await dbOpen(); return new Promise((res,rej)=>{ const tx=db.transaction(DB_STORE,'readonly'); const req=tx.objectStore(DB_STORE).get(key); req.onsuccess=()=>res(req.result||null); req.onerror=()=>rej(req.error); }); }
+    async function dbHasFile(key){ const rec=await dbGetRecord(key); return !!(rec && rec.data); }
+    async function dbDeleteFile(key){ const db=await dbOpen(); return new Promise((res,rej)=>{ const tx=db.transaction(DB_STORE,'readwrite'); tx.objectStore(DB_STORE).delete(key); tx.oncomplete=()=>res(true); tx.onerror=()=>rej(tx.error); }); }
+
+    /* Sample team preload */
+    function ensureSampleTeam(app){
+      if (app.teams && app.teams.length) return app;
+      const now = Date.now();
+      app.teams = [{
+        id: 'sample-team',
+        name: 'Sample Team',
+        department: 'Art',
+        ownerEmail: 'sample@local',
+        members: [],
+        roster: [
+          { name:'Taylor Reed',  title:'Art Director', pto:1 },
+          { name:'Jordan Kim',   title:'Art Director', pto:0 },
+          { name:'Riley Morgan', title:'PM',           pto:0 },
+        ],
+        history: [
+          { name:'Hot Sheet_Example_Aug_11.pdf', ts: now - 86400000, active:false },
+          { name:'Hot Sheet_Example_Aug_12.pdf', ts: now -  3600000, active:true  }
+        ],
+        notes: [
+          { text:'Welcome to the Sample Team workspace. Try uploading a new hot sheet or asking for a daily breakdown.', ts: now - 1800000, by:'system' }
+        ]
+      }];
+      app.activeTeamId = 'sample-team';
+      app.filters = { project:'', member:'', start:'', end:'', history:'latest' };
+      return app;
+    }
+
+    function setHeader(subtitle){ $('#appSubtitle').textContent = subtitle; }
+    function showScreen(id){ document.querySelectorAll('[data-screen]').forEach(el=>el.classList.remove('active')); document.getElementById(id).classList.add('active'); window.scrollTo(0,0); }
+    function updateUserBadge(app){ const signedIn = !!(app.user && app.user.email); $('#userBadge').textContent = signedIn ? app.user.email : 'Not signed in'; $('#btnSignOut').style.display = signedIn ? '' : 'none'; $('#btnHome').style.display = signedIn ? '' : 'none'; }
+
+    /* Auth (Screen 1) */
+    function initAuth(){
+      const app = ensureSampleTeam(loadApp()); saveApp(app); updateUserBadge(app);
+      $('#btnEmailSignIn').onclick = ()=>{ const email=$('#email').value.trim(); const pass=$('#password').value; if(!email||!pass){ alert('Enter email and password'); return; } app.user={email}; saveApp(app); updateUserBadge(app); toast('Signed in'); showScreen('screen-teams'); setHeader('Pick a team or create a new plaite.'); renderTeams(); };
+      $('#btnEmailSignUp').onclick  = ()=>{ const email=$('#email').value.trim(); const pass=$('#password').value; if(!email||!pass){ alert('Enter email and password'); return; } app.user={email}; saveApp(app); updateUserBadge(app); toast('Account created'); showScreen('screen-teams'); setHeader('Pick a team or create a new plaite.'); renderTeams(); };
+      $('#btnSignOut').onclick      = ()=>{ app.user=null; app.activeTeamId=null; saveApp(app); updateUserBadge(app); showScreen('screen-auth'); setHeader('A shared workspace for hot sheets and workload summaries.'); };
+      $('#btnHome').onclick         = ()=>{ showScreen('screen-teams'); setHeader('Pick a team or create a new plaite.'); renderTeams(); };
+    }
+
+    /* Teams (Screen 2) */
+    function renderTeams(){
+      const app = ensureSampleTeam(loadApp()); saveApp(app);
+      const select=$('#teamSelect'); const teams=(app.teams||[]);
+      select.innerHTML = teams.length ? '' : '<option value="">No teams yet</option>';
+      teams.sort((a,b)=> (a.name||'').localeCompare(b.name||'')); for(const t of teams){ const opt=document.createElement('option'); opt.value=t.id; opt.textContent=t.name; select.appendChild(opt); }
+      $('#teamMeta').textContent = select.value ? `Selected: ${select.selectedOptions[0].textContent}` : 'No team selected.';
+      $('#btnRefreshTeams').onclick = ()=> renderTeams();
+      $('#btnCreateTeam').onclick = ()=>{ showScreen('screen-create'); setHeader('Upload first hot sheet and define your team.'); initCreateForm(); };
+      $('#btnOpenTeam').onclick = ()=>{ const id=select.value; if(!id){ alert('Pick a team first'); return; } const app2=loadApp(); app2.activeTeamId=id; saveApp(app2); showScreen('screen-workspace'); setHeader('Workspace • Uploads, history, and plaite for this team.'); renderWorkspace(); };
+      select.onchange = ()=>{ $('#teamMeta').textContent = select.value ? `Selected: ${select.selectedOptions[0].textContent}` : 'No team selected.'; };
+    }
+
+    /* Create (Screen 3) */
+    function initCreateForm(){
+      $('#createForm').reset();
+      const teamBody=$('#teamBody'); while (teamBody.rows.length>1) teamBody.deleteRow(1);
+      $('#addMember').onclick=()=>{ const row=teamBody.rows[0].cloneNode(true); row.querySelectorAll('input').forEach(i=> i.value=''); teamBody.appendChild(row); };
+      $('#clearMembers').onclick=()=>{ while (teamBody.rows.length>1) teamBody.deleteRow(1); teamBody.querySelectorAll('input').forEach(i=> i.value=''); };
+      $('#backToTeams').onclick=()=>{ showScreen('screen-teams'); setHeader('Pick a team or create a new plaite.'); renderTeams(); };
+      $('#createForm').onsubmit=(e)=>{
+        e.preventDefault();
+        const file=$('#hotSheet').files[0]; const name=$('#assistantName').value.trim(); const dept=$('#department').value;
+        if(!file||!name||!dept){ alert('Please complete required fields'); return; }
+        const roster=Array.from(teamBody.rows).map(tr=>{ const rname=tr.querySelector('input[name="memberName[]"]').value.trim(); const title=tr.querySelector('input[name="memberTitle[]"]').value.trim(); const pto=parseInt(tr.querySelector('input[name="memberPto[]"]').value,10); return (rname||title)?{name:rname,title,pto:Number.isFinite(pto)?pto:0}:null; }).filter(Boolean);
+        const app=loadApp();
+        const t={ id:uid(), name, department:dept, ownerEmail:app.user?.email||'demo@local', members:roster.map(r=>({email:'',role:'member',name:r.name,title:r.title})), roster, history:[{ name:file.name, ts:Date.now(), active:true, key:'' }], notes:[] };
+        app.teams=app.teams||[]; app.teams.push(t); app.activeTeamId=t.id; saveApp(app);
+        toast('plaite created'); showScreen('screen-workspace'); setHeader('Workspace • Uploads, history, and plaite for this team.'); renderWorkspace();
+      };
+    }
+
+    /* Workspace (Screen 4) */
+    function getActiveTeam(){ const app=loadApp(); return (app.teams||[]).find(x=> x.id===app.activeTeamId) || null; }
+    function updateActiveTeam(mut){ const app=loadApp(); const idx=(app.teams||[]).findIndex(x=> x.id===app.activeTeamId); if(idx===-1) return; mut(app.teams[idx]); saveApp(app); }
+
+    function renderWorkspace(){
+      const app=loadApp(); const team=getActiveTeam(); if(!team){ showScreen('screen-teams'); setHeader('Pick a team or create a new plaite.'); renderTeams(); return; }
+
+      $('#crumbTeamName').textContent = team.name || '—';
+      const tagBits=[]; if(team.name) tagBits.push(`• ${team.name}`); if(team.department) tagBits.push(`• ${team.department}`);
+      $('#assistantTag').textContent = tagBits.join(' ');
+
+      const fMembers=$('#fMembers'); fMembers.innerHTML='<option value="">All team members</option>'; const seen=new Set();
+      (team.roster||[]).forEach(m=>{ const label=m.name||m.title; if(!label||seen.has(label)) return; seen.add(label); const opt=document.createElement('option'); opt.value=label; opt.textContent=label; fMembers.appendChild(opt); });
+
+      const fileInput = $('#uploadLatest');
+      const fileName = $('#uploadName');
+      fileInput.onchange = ()=>{ const f = fileInput.files && fileInput.files[0]; fileName.textContent = f ? f.name : 'No file chosen'; };
+
+      $('#btnUpload').onclick = async ()=>{
+        if(!fileInput.files || fileInput.files.length===0){ toast('Choose a file'); fileInput.focus(); return; }
+        const f=fileInput.files[0]; const ts=Date.now(); const teamId=getActiveTeam().id; const key=`${teamId}::${ts}::${f.name}`;
+        updateActiveTeam(t=>{ t.history.forEach(h=> h.active=false); t.history.unshift({ name:f.name, ts, active:true, key }); });
+        fileInput.value=''; fileName.textContent='No file chosen';
+        try{ await dbPutFile(key,f); toast('Upload recorded'); }catch(e){ console.warn(e); toast('Upload recorded (file not persisted)'); }
+        renderHistory();
+      };
+
+      async function renderHistory(){
+        const team=getActiveTeam(); const list=$('#historyList'); const last=$('#lastUploadValue');
+        list.innerHTML='';
+        if(!team.history||!team.history.length){
+          const li=document.createElement('li'); li.className='history-item'; li.innerHTML=`<div class="muted">No uploaded hot sheets yet.</div>`; list.appendChild(li);
+          last && (last.textContent='—');
+        }else{
+          team.history.sort((a,b)=> b.ts-a.ts);
+          for(const item of team.history){
+            const has=item.key ? await dbHasFile(item.key) : false;
+            const li=document.createElement('li'); li.className='history-item';
+            const badge=item.active?`<span class="badge active">Active</span>`:`<span class="badge">Inactive</span>`;
+            li.innerHTML=`
+              <div class="file-meta">
+                <strong>${item.name}</strong>
+                <span class="muted">${fmt(item.ts)}</span>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                ${badge}
+                <button class="btn btn-set" type="button" title="Set as active">Set</button>
+                <button class="btn btn-download" type="button" ${has?'':'disabled title="No file stored for this item"'}>Download</button>
+                <button class="btn danger btn-delete" type="button" title="Delete from history">Delete</button>
+              </div>`;
+            li.querySelector('.btn-set').onclick=()=>{ updateActiveTeam(t=>{ t.history.forEach(h=> h.active=false); const found=t.history.find(h=> h.name===item.name && h.ts===item.ts); if(found) found.active=true; }); renderHistory(); toast('Active file updated'); };
+            li.querySelector('.btn-download').onclick=async ()=>{ if(!item.key){ toast('No file available to download'); return; } const rec=await dbGetRecord(item.key); if(!rec||!rec.data){ toast('No file available to download'); return; } const url=URL.createObjectURL(rec.data); const a=document.createElement('a'); a.href=url; a.download=item.name||'file'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); };
+            li.querySelector('.btn-delete').onclick=()=> openConfirmDelete(item);
+            list.appendChild(li);
+          }
+          last && (last.textContent = fmt(team.history[0].ts));
+        }
+      }
+      renderHistory();
+
+      const drawer=$('#filtersDrawer'); let lastFocus=null;
+      function openDrawer(){ lastFocus=document.activeElement; drawer.hidden=false; requestAnimationFrame(()=> drawer.classList.add('open')); $('#openFilters').setAttribute('aria-expanded','true'); }
+      function closeDrawer(){ drawer.classList.remove('open'); setTimeout(()=> drawer.hidden=true, 200); $('#openFilters').setAttribute('aria-expanded','false'); if(lastFocus) lastFocus.focus(); }
+      $('#openFilters').onclick=openDrawer; $('#closeFilters').onclick=closeDrawer; $('#filtersOverlay').onclick=closeDrawer;
+
+      const savedFilters=(loadApp().filters)||{ project:'', member:'', start:'', end:'', history:'latest' };
+      function applyFilters(close=true){
+        const app=loadApp();
+        app.filters = {
+          project: $('#fProjects').value,
+          member:  $('#fMembers').value,
+          start:   $('#fStart').value,
+          end:     $('#fEnd').value,
+          history: $('#fHistory').value || 'latest'
+        };
+        saveApp(app); renderChips(); if(close) closeDrawer();
+      }
+      function clearAllFilters(){ $('#fProjects').value=''; $('#fMembers').value=''; $('#fStart').value=''; $('#fEnd').value=''; $('#fHistory').value='latest'; applyFilters(false); }
+      $('#applyFilters').onclick=()=>applyFilters(true);
+      $('#clearAll').onclick=clearAllFilters;
+
+      function renderChips(){
+        const chips=$('#chips'); chips.innerHTML=''; const m=(loadApp().filters)||{};
+        const items=[]; if(m.project) items.push(['Project','project',m.project]); if(m.member) items.push(['Member','member',m.member]); if(m.start) items.push(['Start','start',m.start]); if(m.end) items.push(['End','end',m.end]); if(m.history&&m.history!=='latest') items.push(['History','history',m.history]);
+        if(!items.length){ const tip=document.createElement('span'); tip.className='muted'; tip.textContent='No filters applied.'; chips.appendChild(tip); return; }
+        for(const [label,key,val] of items){
+          const el=document.createElement('span'); el.className='chip';
+          el.innerHTML=`<span>${label}: ${val}</span><span class="x" title="Clear">✕</span>`;
+          el.querySelector('.x').onclick=()=>{ if(key==='project') $('#fProjects').value=''; if(key==='member') $('#fMembers').value=''; if(key==='start') $('#fStart').value=''; if(key==='end') $('#fEnd').value=''; if(key==='history') $('#fHistory').value='latest'; applyFilters(false); };
+          chips.appendChild(el);
+        }
+      }
+      $('#fProjects').value=savedFilters.project||''; $('#fMembers').value=savedFilters.member||''; $('#fStart').value=savedFilters.start||''; $('#fEnd').value=savedFilters.end||''; $('#fHistory').value=savedFilters.history||'latest'; renderChips();
+
+      const stream=$('#chatStream');
+      stream.innerHTML='<div class="msg ai">Hi! Upload the latest hot sheet or ask for a daily breakdown to get started.</div>';
+      (team.notes||[]).slice().sort((a,b)=> a.ts-b.ts).forEach(n=>{ const msg=document.createElement('div'); msg.className=n.by===loadApp().user?.email?'msg you':'msg ai'; msg.textContent=`${n.text} (${fmt(n.ts)})`; stream.appendChild(msg); });
+      $('#chatForm').onsubmit=(e)=>{ e.preventDefault(); const txt=$('#prompt').value.trim(); if(!txt) return; const you=document.createElement('div'); you.className='msg you'; you.textContent=txt; stream.appendChild(you);
+        updateActiveTeam(t=>{ t.notes=t.notes||[]; t.notes.push({ text:txt, ts:Date.now(), by: loadApp().user?.email || 'you' }); });
+        $('#prompt').value=''; const f=(loadApp().filters)||{}; const scope=[ f.history&&f.history!=='latest'?`history: ${f.history}`:'latest history', f.member?`member: ${f.member}`:null, f.project?`project: ${f.project}`:null, (f.start||f.end)?`date range: ${f.start||'…'} → ${f.end||'…'}`:null ].filter(Boolean).join(' | ')||'default scope';
+        const ai=document.createElement('div'); ai.className='msg ai'; ai.textContent=`Acknowledged. I’ll use the active hot sheet and current filters (${scope}) to prepare that.`; stream.appendChild(ai); stream.scrollTop=stream.scrollHeight; };
+
+      const modal=$('#confirmModal'); const overlay=$('#confirmOverlay'); const btnCancel=$('#btnCancelDelete'); const btnConfirm=$('#btnConfirmDelete'); const confirmText=$('#confirmText');
+      let pendingDelete=null;
+      function openConfirmDelete(item){ pendingDelete={ name:item.name, ts:item.ts, key:item.key||'' }; confirmText.textContent=`Are you sure you want to delete “${item.name}”?`; modal.hidden=false; btnCancel.focus(); }
+      async function doDelete(){
+        if(!pendingDelete){ closeConfirm(); return; }
+        const wasActive=!!getActiveTeam().history.find(h=> h.ts===pendingDelete.ts && h.active);
+        updateActiveTeam(t=>{
+          t.history=(t.history||[]).filter(h=> h.ts!==pendingDelete.ts);
+          if(wasActive && t.history.length){ t.history.forEach(h=> h.active=false); t.history.sort((a,b)=> b.ts-a.ts); t.history[0].active=true; }
+        });
+        try{ if(pendingDelete.key) await dbDeleteFile(pendingDelete.key); }catch(e){ console.warn(e); }
+        pendingDelete=null; closeConfirm(); toast('Deleted'); renderWorkspace();
+      }
+      function closeConfirm(){ modal.hidden=true; pendingDelete=null; }
+      overlay.onclick=closeConfirm; btnCancel.onclick=closeConfirm; btnConfirm.onclick=doDelete;
+      window.addEventListener('keydown',(e)=>{ if(!modal.hidden && e.key==='Escape') closeConfirm(); });
+    }
+
+    /* Boot */
+    (function boot(){
+      const app=ensureSampleTeam(loadApp()); saveApp(app); updateUserBadge(app);
+      if(app.user && app.user.email){ showScreen('screen-teams'); setHeader('Pick a team or create a new plaite.'); renderTeams(); }
+      initAuth();
+    })();
+  </script>
+</body>
+</html>
